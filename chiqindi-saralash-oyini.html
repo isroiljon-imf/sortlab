@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sort It Out — Waste Sorting Game</title>
+<style>
+  :root{
+    --ink:#16241D;
+    --paper:#EFEADD;
+    --paper-2:#E4DDC8;
+    --moss:#2D5A3D;
+    --leaf:#7FB069;
+    --plastik:#3D7A99;
+    --qogoz:#B08968;
+    --shisha:#2D6A4F;
+    --metall:#7A7F80;
+    --organik:#8B5E34;
+    --maxsus:#C1440E;
+    --white:#FBFAF5;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    min-height:100vh;
+    background-image:
+      radial-gradient(circle at 8% 12%, rgba(45,90,61,0.06) 0, transparent 40%),
+      radial-gradient(circle at 92% 88%, rgba(193,68,14,0.05) 0, transparent 40%);
+  }
+  .display{font-family:'Rockwell','Roboto Slab',Georgia,serif; font-weight:700;}
+  .mono{font-family:'Courier New',ui-monospace,monospace;}
+
+  .app{max-width:760px;margin:0 auto;padding:18px 16px 60px;}
+
+  /* LANGUAGE OVERLAY */
+  .lang-overlay{
+    position:fixed; inset:0; background:var(--paper); z-index:50;
+    display:flex; align-items:center; justify-content:center; padding:24px;
+  }
+  .lang-card{max-width:460px; width:100%; text-align:center;}
+  .lang-card .globe{font-size:44px; margin-bottom:6px;}
+  .lang-card h2{font-size:22px; margin:0 0 4px;}
+  .lang-card p{font-size:13px; opacity:0.6; margin:0 0 22px;}
+  .lang-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:10px;}
+  .lang-btn{
+    border:3px solid var(--ink); border-radius:12px; background:var(--white);
+    padding:16px 10px; font-size:15px; font-weight:700; cursor:pointer; color:var(--ink);
+    box-shadow:3px 3px 0 var(--ink); transition:transform .1s;
+  }
+  .lang-btn:hover{transform:translate(-2px,-2px); box-shadow:5px 5px 0 var(--ink);}
+  .lang-btn .flag{font-size:22px; display:block; margin-bottom:4px;}
+
+  /* HEADER */
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap;}
+  .logo{display:flex;align-items:center;gap:10px;}
+  .logo-badge{
+    width:46px;height:46px;border-radius:10px;background:var(--moss);
+    display:flex;align-items:center;justify-content:center;font-size:22px;
+    transform:rotate(-4deg); box-shadow:3px 3px 0 var(--ink);
+  }
+  .logo h1{font-size:22px;margin:0;letter-spacing:0.5px;}
+  .logo p{margin:0;font-size:11px;opacity:0.65;letter-spacing:1.5px;text-transform:uppercase;}
+
+  .stats{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+  .stat-pill{
+    background:var(--white); border:2px solid var(--ink); border-radius:999px;
+    padding:6px 14px; display:flex; align-items:center; gap:6px; font-size:13px;
+    box-shadow:2px 2px 0 var(--ink);
+  }
+  .stat-pill .n{font-family:'Courier New',monospace; font-weight:700;}
+  .lang-switch{
+    background:var(--white); border:2px solid var(--ink); border-radius:999px;
+    padding:6px 12px; font-size:12px; cursor:pointer; font-weight:700; color:var(--ink);
+  }
+
+  /* XP BAR */
+  .xpwrap{margin-bottom:18px;}
+  .xprow{display:flex;justify-content:space-between;font-size:11px;letter-spacing:1px;text-transform:uppercase;opacity:0.7;margin-bottom:4px;}
+  .xpbar{height:12px;background:var(--paper-2);border-radius:999px;border:2px solid var(--ink);overflow:hidden;}
+  .xpfill{height:100%;background:linear-gradient(90deg,var(--leaf),var(--moss));width:0%;transition:width .5s ease;}
+
+  /* MODE TOGGLE */
+  .modes{display:flex;gap:8px;margin-bottom:20px;background:var(--paper-2);padding:5px;border-radius:12px;border:2px solid var(--ink);}
+  .mode-btn{
+    flex:1; padding:10px; border:none; background:transparent; border-radius:8px;
+    font-size:14px; font-weight:700; cursor:pointer; color:var(--ink); opacity:0.55;
+    transition:all .15s;
+  }
+  .mode-btn.active{background:var(--white); opacity:1; box-shadow:2px 2px 0 var(--ink);}
+
+  /* CARD (item) */
+  .stage{position:relative; min-height:220px; display:flex; align-items:center; justify-content:center; margin-bottom:22px;}
+  .item-card{
+    background:var(--white); border:3px solid var(--ink); border-radius:16px;
+    padding:28px 24px; text-align:center; width:100%; max-width:340px;
+    box-shadow:5px 5px 0 var(--ink); position:relative; animation:drop .35s ease;
+  }
+  @keyframes drop{ from{transform:translateY(-30px) scale(0.9); opacity:0;} to{transform:translateY(0) scale(1); opacity:1;} }
+  .item-emoji{font-size:64px; margin-bottom:8px; display:block;}
+  .item-name{font-size:20px; font-weight:700;}
+  .hint-btn{background:none;border:none;text-decoration:underline;font-size:12px;opacity:0.6;cursor:pointer;margin-top:6px;color:var(--ink);}
+  .hint-text{font-size:13px; opacity:0.75; margin-top:8px; min-height:16px;}
+
+  .stamp{
+    position:absolute; top:10px; right:10px; border:4px solid; border-radius:8px;
+    padding:4px 10px; font-family:'Rockwell','Roboto Slab',Georgia,serif; font-weight:700;
+    font-size:13px; letter-spacing:1px; transform:rotate(10deg); opacity:0;
+  }
+  .stamp.show{animation:stampIn .4s ease forwards;}
+  @keyframes stampIn{ from{opacity:0; transform:rotate(10deg) scale(1.6);} to{opacity:0.9; transform:rotate(10deg) scale(1);} }
+  .stamp.correct{border-color:var(--moss); color:var(--moss);}
+  .stamp.wrong{border-color:var(--maxsus); color:var(--maxsus);}
+
+  /* BINS */
+  .belt{border-top:3px dashed var(--ink); opacity:0.25; margin-bottom:14px;}
+  .bins{display:grid; grid-template-columns:repeat(3,1fr); gap:10px;}
+  .bin-btn{
+    border:3px solid var(--ink); border-radius:12px 12px 6px 6px; background:var(--white);
+    padding:12px 6px 10px; cursor:pointer; text-align:center; font-size:12px; font-weight:700;
+    color:var(--white); position:relative; transition:transform .1s;
+  }
+  .bin-btn:active{transform:translateY(2px);}
+  .bin-btn .lid{height:8px;border-radius:4px 4px 0 0;background:var(--ink);margin:-12px -6px 8px;opacity:0.85;}
+  .bin-btn .ic{font-size:22px; display:block; margin-bottom:4px;}
+  .bin-btn:disabled{opacity:0.5; cursor:default;}
+  .bin-plastik{background:var(--plastik);}
+  .bin-qogoz{background:var(--qogoz);}
+  .bin-shisha{background:var(--shisha);}
+  .bin-metall{background:var(--metall);}
+  .bin-organik{background:var(--organik);}
+  .bin-maxsus{background:var(--maxsus);}
+
+  /* FEEDBACK */
+  .feedback{
+    background:var(--white); border:2px solid var(--ink); border-radius:12px; padding:14px 16px;
+    margin-top:16px; font-size:13.5px; line-height:1.5; display:none;
+  }
+  .feedback.show{display:block; animation:drop .3s ease;}
+  .feedback b{display:block; margin-bottom:4px; font-size:14px;}
+  .next-btn{
+    margin-top:12px; width:100%; padding:12px; border:none; border-radius:10px;
+    background:var(--ink); color:var(--paper); font-weight:700; font-size:14px; cursor:pointer;
+    box-shadow:3px 3px 0 var(--moss);
+  }
+  .next-btn:hover{opacity:0.92;}
+
+  /* CAMERA MODE */
+  .cam-zone{
+    border:3px dashed var(--ink); border-radius:16px; padding:26px; text-align:center;
+    background:var(--white); cursor:pointer; margin-bottom:16px;
+  }
+  .cam-zone img{max-width:100%; max-height:220px; border-radius:10px; border:2px solid var(--ink);}
+  .cam-zone p{margin:6px 0 0; font-size:13px; opacity:0.7;}
+  input[type=file]{display:none;}
+
+  .verdict{background:var(--white); border:2px solid var(--ink); border-radius:12px; padding:16px; margin-top:14px; font-size:14px; line-height:1.5;}
+  .verdict b{display:block; font-size:15px; margin-bottom:4px;}
+  .loading{text-align:center; padding:18px; font-size:13px; opacity:0.7;}
+  .spin{display:inline-block; width:16px; height:16px; border:3px solid var(--paper-2); border-top-color:var(--moss); border-radius:50%; animation:sp .7s linear infinite; vertical-align:middle; margin-right:6px;}
+  @keyframes sp{to{transform:rotate(360deg);}}
+
+  footer{text-align:center; font-size:11px; opacity:0.5; margin-top:30px;}
+
+  @media (max-width:420px){
+    .bins{grid-template-columns:repeat(2,1fr);}
+    .lang-grid{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<!-- LANGUAGE SELECTION OVERLAY -->
+<div class="lang-overlay" id="langOverlay">
+  <div class="lang-card">
+    <div class="globe">🌍</div>
+    <h2>Select your language</h2>
+    <p>Choose a language to continue / Tilni tanlang / Выберите язык</p>
+    <div class="lang-grid" id="langGrid"></div>
+  </div>
+</div>
+
+<div class="app" id="appRoot" style="display:none;">
+
+  <header>
+    <div class="logo">
+      <div class="logo-badge">♻️</div>
+      <div>
+        <h1 class="display" id="appTitleEl">Sort It Out</h1>
+        <p id="appTaglineEl">Toss trash in the right bin</p>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat-pill">🔥 <span class="n" id="streakN">0</span></div>
+      <div class="stat-pill" id="levelPill">⭐ Lvl <span class="n" id="levelN">1</span></div>
+      <button class="lang-switch" id="langSwitchBtn">🌐</button>
+    </div>
+  </header>
+
+  <div class="xpwrap">
+    <div class="xprow"><span id="xpRowLabel">XP</span><span class="mono" id="xpLabel">0 / 100</span></div>
+    <div class="xpbar"><div class="xpfill" id="xpFill"></div></div>
+  </div>
+
+  <div class="modes">
+    <button class="mode-btn active" id="modeGameBtn">⚡ Quick Game</button>
+    <button class="mode-btn" id="modeCamBtn">📷 Check with Camera</button>
+  </div>
+
+  <!-- GAME MODE -->
+  <div id="gameMode">
+    <div class="stage">
+      <div class="item-card" id="itemCard">
+        <span class="stamp" id="stampEl"></span>
+        <span class="item-emoji" id="itemEmoji">🍌</span>
+        <div class="item-name" id="itemName">...</div>
+        <button class="hint-btn" id="hintBtn">Need a hint?</button>
+        <div class="hint-text" id="hintText"></div>
+      </div>
+    </div>
+
+    <div class="belt"></div>
+    <div class="bins" id="binsRow"></div>
+
+    <div class="feedback" id="feedback">
+      <b id="fbTitle"></b>
+      <span id="fbText"></span>
+      <button class="next-btn" id="nextBtn">Next →</button>
+    </div>
+  </div>
+
+  <!-- CAMERA MODE -->
+  <div id="camMode" style="display:none;">
+    <div class="cam-zone" id="camZone">
+      <div id="camPlaceholder">
+        <div style="font-size:38px;">📷</div>
+        <p><b id="camTitleEl">Tap to upload a photo</b><br><span id="camSubEl">Take or choose a photo of a real waste item</span></p>
+      </div>
+      <img id="camPreview" style="display:none;">
+    </div>
+    <input type="file" id="camInput" accept="image/*" capture="environment">
+
+    <div id="camGuessSection" style="display:none;">
+      <p style="font-size:13px; font-weight:700; margin:0 0 8px;" id="camGuessEl">Which bin do you think this goes in?</p>
+      <div class="bins" id="camBinsRow"></div>
+    </div>
+
+    <div id="camResult"></div>
+  </div>
+
+  <footer id="footerEl">Prototype built for NextGen Innovators Challenge 2026 · Sort It Out</footer>
+</div>
+
+<script>
+/* ---------- LANGUAGES ---------- */
+const LANGS = [
+  {code:'en', native:'English', flag:'🇬🇧'},
+  {code:'uz', native:"O'zbekcha", flag:'🇺🇿'},
+  {code:'ru', native:'Русский', flag:'🇷🇺'},
+  {code:'de', native:'Deutsch', flag:'🇩🇪'},
+  {code:'fr', native:'Français', flag:'🇫🇷'},
+  {code:'es', native:'Español', flag:'🇪🇸'},
+  {code:'tr', native:'Türkçe', flag:'🇹🇷'},
+];
+const LANG_NAME_EN = {en:'English', uz:'Uzbek', ru:'Russian', de:'German', fr:'French', es:'Spanish', tr:'Turkish'};
+
+const UI = {
+  en:{ appTitle:"Sort It Out", appTagline:"Toss trash in the right bin", modeGame:"⚡ Quick Game", modeCam:"📷 Check with Camera",
+       hint:"Need a hint?", hintTemplate:b=>`This material usually belongs in the ${b} category...`,
+       correct:"Great! Sorted correctly 🎉", levelUp:" · New level!", wrongPrefix:"Correct answer:",
+       camTitle:"Tap to upload a photo", camSub:"Take or choose a photo of a real waste item",
+       camGuess:"Which bin do you think this goes in?", camCorrectYes:"✅ You got it right!", camCorrectNo:"❌ Not quite",
+       camItem:"Detected item:", camBin:"Correct bin:", camLoading:"AI is identifying the item...",
+       camJsonErr:"Couldn't read the AI response. Please try again.", camNetErr:"Network error. Check your connection and try again.",
+       footer:"Prototype built for NextGen Innovators Challenge 2026 · Sort It Out", changeLang:"🌐 Language", xpRow:"XP", lvl:"Lvl" },
+  uz:{ appTitle:"Saralab-ol", appTagline:"Chiqindini to'g'ri joyiga tashla", modeGame:"⚡ Tezkor o'yin", modeCam:"📷 Kamera bilan tekshirish",
+       hint:"Maslahat kerakmi?", hintTemplate:b=>`Bu material turi ko'pincha ${b} toifasiga tegishli bo'ladi...`,
+       correct:"Ajoyib! To'g'ri saralandi 🎉", levelUp:" · Yangi daraja!", wrongPrefix:"To'g'ri javob:",
+       camTitle:"Rasm yuklash uchun bosing", camSub:"Haqiqiy chiqindi buyumining rasmini oling yoki tanlang",
+       camGuess:"Sizningcha, bu qaysi konteynerga tushishi kerak?", camCorrectYes:"✅ To'g'ri topdingiz!", camCorrectNo:"❌ Boshqacha edi",
+       camItem:"Aniqlangan buyum:", camBin:"To'g'ri konteyner:", camLoading:"AI buyumni aniqlamoqda...",
+       camJsonErr:"AI javobini o'qishda xatolik yuz berdi. Qaytadan urinib ko'ring.", camNetErr:"Tarmoq xatoligi. Internetni tekshirib, qayta urinib ko'ring.",
+       footer:"NextGen Innovators Challenge 2026 uchun tayyorlangan prototip · Saralab-ol", changeLang:"🌐 Til", xpRow:"Tajriba (XP)", lvl:"Lvl" },
+  ru:{ appTitle:"Сортируй!", appTagline:"Брось мусор в правильный контейнер", modeGame:"⚡ Быстрая игра", modeCam:"📷 Проверить камерой",
+       hint:"Нужна подсказка?", hintTemplate:b=>`Этот материал обычно относится к категории «${b}»...`,
+       correct:"Отлично! Рассортировано верно 🎉", levelUp:" · Новый уровень!", wrongPrefix:"Правильный ответ:",
+       camTitle:"Нажмите, чтобы загрузить фото", camSub:"Сфотографируйте или выберите фото настоящего мусора",
+       camGuess:"Как думаете, в какой контейнер это должно попасть?", camCorrectYes:"✅ Вы угадали!", camCorrectNo:"❌ Не совсем",
+       camItem:"Определённый предмет:", camBin:"Правильный контейнер:", camLoading:"ИИ определяет предмет...",
+       camJsonErr:"Не удалось прочитать ответ ИИ. Попробуйте снова.", camNetErr:"Ошибка сети. Проверьте подключение и попробуйте снова.",
+       footer:"Прототип для NextGen Innovators Challenge 2026 · Сортируй!", changeLang:"🌐 Язык", xpRow:"Опыт (XP)", lvl:"Ур." },
+  de:{ appTitle:"Richtig sortiert", appTagline:"Wirf den Müll in die richtige Tonne", modeGame:"⚡ Schnelles Spiel", modeCam:"📷 Mit Kamera prüfen",
+       hint:"Brauchst du einen Tipp?", hintTemplate:b=>`Dieses Material gehört meist zur Kategorie ${b}...`,
+       correct:"Super! Richtig sortiert 🎉", levelUp:" · Neues Level!", wrongPrefix:"Richtige Antwort:",
+       camTitle:"Tippen, um ein Foto hochzuladen", camSub:"Mache oder wähle ein Foto eines echten Abfallgegenstands",
+       camGuess:"In welche Tonne gehört das deiner Meinung nach?", camCorrectYes:"✅ Richtig geraten!", camCorrectNo:"❌ Nicht ganz",
+       camItem:"Erkannter Gegenstand:", camBin:"Richtige Tonne:", camLoading:"KI erkennt den Gegenstand...",
+       camJsonErr:"Antwort der KI konnte nicht gelesen werden. Bitte erneut versuchen.", camNetErr:"Netzwerkfehler. Verbindung prüfen und erneut versuchen.",
+       footer:"Prototyp für die NextGen Innovators Challenge 2026 · Richtig sortiert", changeLang:"🌐 Sprache", xpRow:"XP", lvl:"Lvl" },
+  fr:{ appTitle:"Bien trié", appTagline:"Jette les déchets dans la bonne poubelle", modeGame:"⚡ Jeu rapide", modeCam:"📷 Vérifier avec la caméra",
+       hint:"Besoin d'un indice ?", hintTemplate:b=>`Ce matériau appartient généralement à la catégorie ${b}...`,
+       correct:"Bravo ! Bien trié 🎉", levelUp:" · Nouveau niveau !", wrongPrefix:"Bonne réponse :",
+       camTitle:"Appuyez pour ajouter une photo", camSub:"Prenez ou choisissez une photo d'un vrai déchet",
+       camGuess:"Dans quelle poubelle pensez-vous que ça va ?", camCorrectYes:"✅ Bonne réponse !", camCorrectNo:"❌ Pas tout à fait",
+       camItem:"Objet détecté :", camBin:"Bonne poubelle :", camLoading:"L'IA identifie l'objet...",
+       camJsonErr:"Impossible de lire la réponse de l'IA. Réessayez.", camNetErr:"Erreur réseau. Vérifiez votre connexion et réessayez.",
+       footer:"Prototype pour le NextGen Innovators Challenge 2026 · Bien trié", changeLang:"🌐 Langue", xpRow:"XP", lvl:"Niv." },
+  es:{ appTitle:"Bien clasificado", appTagline:"Tira la basura en el contenedor correcto", modeGame:"⚡ Juego rápido", modeCam:"📷 Comprobar con cámara",
+       hint:"¿Necesitas una pista?", hintTemplate:b=>`Este material suele pertenecer a la categoría ${b}...`,
+       correct:"¡Genial! Clasificado correctamente 🎉", levelUp:" · ¡Nuevo nivel!", wrongPrefix:"Respuesta correcta:",
+       camTitle:"Toca para subir una foto", camSub:"Toma o elige una foto de un residuo real",
+       camGuess:"¿En qué contenedor crees que va esto?", camCorrectYes:"✅ ¡Acertaste!", camCorrectNo:"❌ No exactamente",
+       camItem:"Objeto detectado:", camBin:"Contenedor correcto:", camLoading:"La IA está identificando el objeto...",
+       camJsonErr:"No se pudo leer la respuesta de la IA. Inténtalo de nuevo.", camNetErr:"Error de red. Revisa tu conexión e inténtalo de nuevo.",
+       footer:"Prototipo para NextGen Innovators Challenge 2026 · Bien clasificado", changeLang:"🌐 Idioma", xpRow:"XP", lvl:"Niv." },
+  tr:{ appTitle:"Doğru Ayır", appTagline:"Çöpü doğru kutuya at", modeGame:"⚡ Hızlı Oyun", modeCam:"📷 Kamerayla Kontrol Et",
+       hint:"İpucu ister misin?", hintTemplate:b=>`Bu malzeme genellikle ${b} kategorisine girer...`,
+       correct:"Harika! Doğru ayırdın 🎉", levelUp:" · Yeni seviye!", wrongPrefix:"Doğru cevap:",
+       camTitle:"Fotoğraf yüklemek için dokun", camSub:"Gerçek bir atığın fotoğrafını çek veya seç",
+       camGuess:"Sence bu hangi kutuya gitmeli?", camCorrectYes:"✅ Doğru bildin!", camCorrectNo:"❌ Tam değil",
+       camItem:"Tespit edilen nesne:", camBin:"Doğru kutu:", camLoading:"Yapay zeka nesneyi tanımlıyor...",
+       camJsonErr:"Yapay zeka yanıtı okunamadı. Tekrar deneyin.", camNetErr:"Ağ hatası. Bağlantınızı kontrol edip tekrar deneyin.",
+       footer:"NextGen Innovators Challenge 2026 için hazırlanan prototip · Doğru Ayır", changeLang:"🌐 Dil", xpRow:"XP", lvl:"Sv." },
+};
+
+const BIN_META = [
+  {id:'plastik', icon:'🧴', cls:'bin-plastik', label:{en:"Plastic",uz:"Plastik",ru:"Пластик",de:"Plastik",fr:"Plastique",es:"Plástico",tr:"Plastik"}},
+  {id:'qogoz',   icon:'📦', cls:'bin-qogoz',   label:{en:"Paper",uz:"Qog'oz",ru:"Бумага",de:"Papier",fr:"Papier",es:"Papel",tr:"Kağıt"}},
+  {id:'shisha',  icon:'🍾', cls:'bin-shisha',  label:{en:"Glass",uz:"Shisha",ru:"Стекло",de:"Glas",fr:"Verre",es:"Vidrio",tr:"Cam"}},
+  {id:'metall',  icon:'🥫', cls:'bin-metall',  label:{en:"Metal",uz:"Metall",ru:"Металл",de:"Metall",fr:"Métal",es:"Metal",tr:"Metal"}},
+  {id:'organik', icon:'🍂', cls:'bin-organik', label:{en:"Organic",uz:"Organik",ru:"Органика",de:"Bio",fr:"Organique",es:"Orgánico",tr:"Organik"}},
+  {id:'maxsus',  icon:'⚠️', cls:'bin-maxsus',  label:{en:"Hazardous",uz:"Maxsus",ru:"Опасные",de:"Sondermüll",fr:"Dangereux",es:"Peligroso",tr:"Tehlikeli"}},
+];
+
+const ITEMS = [
+  {emoji:"🍶", bin:"plastik", name:{en:"Plastic water bottle",uz:"Plastik suv shishasi",ru:"Пластиковая бутылка для воды",de:"Plastik-Wasserflasche",fr:"Bouteille d'eau en plastique",es:"Botella de agua de plástico",tr:"Plastik su şişesi"},
+   fact:{en:"PET bottles can take centuries to decompose.",uz:"PET shishalar yuzlab yillar davomida parchalanmaydi.",ru:"Бутылки из ПЭТ разлагаются сотни лет.",de:"PET-Flaschen brauchen Jahrhunderte zum Zersetzen.",fr:"Les bouteilles en PET mettent des siècles à se décomposer.",es:"Las botellas de PET tardan siglos en descomponerse.",tr:"PET şişelerin doğada yok olması yüzyıllar sürebilir."}},
+  {emoji:"🛍️", bin:"plastik", name:{en:"Plastic shopping bag",uz:"Plastik xarid paketi",ru:"Пластиковый пакет",de:"Plastiktüte",fr:"Sac plastique",es:"Bolsa de plástico",tr:"Plastik alışveriş poşeti"},
+   fact:{en:"Thin bags often need separate collection at recycling centers.",uz:"Yupqa paketlar qayta ishlash punktlarida alohida yig'iladi.",ru:"Тонкие пакеты часто собирают отдельно в пунктах переработки.",de:"Dünne Tüten werden oft getrennt gesammelt.",fr:"Les sacs fins sont souvent collectés séparément.",es:"Las bolsas finas suelen recogerse por separado.",tr:"İnce poşetler genellikle ayrı toplanır."}},
+  {emoji:"🥤", bin:"plastik", name:{en:"Yogurt container",uz:"Yogurt idishi",ru:"Баночка от йогурта",de:"Joghurtbecher",fr:"Pot de yaourt",es:"Envase de yogur",tr:"Yoğurt kabı"},
+   fact:{en:"Rinse containers before recycling to remove food residue.",uz:"Qayta ishlashdan oldin idishni chayib tashlash tavsiya etiladi.",ru:"Перед переработкой ополосните упаковку от остатков еды.",de:"Becher vor dem Recycling ausspülen.",fr:"Rincez le pot avant de le recycler.",es:"Enjuague el envase antes de reciclarlo.",tr:"Geri dönüştürmeden önce kabı durulayın."}},
+  {emoji:"🧴", bin:"plastik", name:{en:"Shampoo bottle",uz:"Shampun flakoni",ru:"Флакон шампуня",de:"Shampooflasche",fr:"Flacon de shampooing",es:"Botella de champú",tr:"Şampuan şişesi"},
+   fact:{en:"Most shampoo bottles are made of HDPE, an easily recyclable plastic.",uz:"Ko'plab shampun flakonlari HDPE plastikdan yasaladi.",ru:"Большинство флаконов сделаны из HDPE-пластика.",de:"Die meisten Flaschen bestehen aus HDPE-Kunststoff.",fr:"La plupart sont en plastique HDPE, facile à recycler.",es:"La mayoría son de plástico HDPE, fácil de reciclar.",tr:"Çoğu HDPE plastikten yapılır."}},
+
+  {emoji:"📰", bin:"qogoz", name:{en:"Old newspaper",uz:"Eski gazeta",ru:"Старая газета",de:"Alte Zeitung",fr:"Vieux journal",es:"Periódico viejo",tr:"Eski gazete"},
+   fact:{en:"Recycling paper uses much less water than making new paper.",uz:"Qog'ozni qayta ishlash yangisini ishlab chiqarishdan kamroq suv talab qiladi.",ru:"Переработка бумаги требует намного меньше воды.",de:"Papierrecycling verbraucht deutlich weniger Wasser.",fr:"Le recyclage du papier utilise beaucoup moins d'eau.",es:"Reciclar papel usa mucha menos agua.",tr:"Kağıt geri dönüşümü çok daha az su kullanır."}},
+  {emoji:"📦", bin:"qogoz", name:{en:"Cardboard box",uz:"Karton quti",ru:"Картонная коробка",de:"Kartonschachtel",fr:"Boîte en carton",es:"Caja de cartón",tr:"Karton kutu"},
+   fact:{en:"Flattening boxes saves space during collection and transport.",uz:"Qutini tekislash joy va tashish xarajatini tejaydi.",ru:"Сплющивание коробок экономит место при сборе.",de:"Flach gefaltete Kartons sparen Platz beim Transport.",fr:"Aplatir les boîtes économise de la place.",es:"Aplanar las cajas ahorra espacio.",tr:"Kutuları düzleştirmek yer tasarrufu sağlar."}},
+  {emoji:"📄", bin:"qogoz", name:{en:"Book page",uz:"Kitob varag'i",ru:"Страница книги",de:"Buchseite",fr:"Page de livre",es:"Página de libro",tr:"Kitap sayfası"},
+   fact:{en:"Paper fibers shorten slightly each time they're recycled.",uz:"Qog'oz tolalari har safar qayta ishlanganda birmuncha qisqaradi.",ru:"Бумажные волокна немного укорачиваются при каждой переработке.",de:"Papierfasern werden bei jedem Recycling etwas kürzer.",fr:"Les fibres de papier raccourcissent à chaque recyclage.",es:"Las fibras de papel se acortan con cada reciclaje.",tr:"Kağıt lifleri her geri dönüşümde biraz kısalır."}},
+  {emoji:"🥚", bin:"qogoz", name:{en:"Egg carton (cardboard)",uz:"Tuxum uyasi (karton)",ru:"Лоток для яиц (картон)",de:"Eierkarton",fr:"Boîte à œufs (carton)",es:"Cartón de huevos",tr:"Yumurta viyolü (karton)"},
+   fact:{en:"Cardboard egg cartons are often made from recycled paper.",uz:"Karton tuxum uyalari ko'pincha qayta ishlangan qog'ozdan tayyorlanadi.",ru:"Картонные лотки часто делают из переработанной бумаги.",de:"Eierkartons bestehen oft aus recyceltem Papier.",fr:"Souvent fabriquées en papier recyclé.",es:"A menudo hechos de papel reciclado.",tr:"Genellikle geri dönüştürülmüş kağıttan yapılır."}},
+
+  {emoji:"🫙", bin:"shisha", name:{en:"Glass jar",uz:"Shisha bankа",ru:"Стеклянная банка",de:"Glasgefäß",fr:"Bocal en verre",es:"Frasco de vidrio",tr:"Cam kavanoz"},
+   fact:{en:"Glass can be recycled endlessly without losing quality.",uz:"Shisha sifatini yo'qotmasdan cheksiz marta qayta ishlanishi mumkin.",ru:"Стекло можно перерабатывать бесконечно без потери качества.",de:"Glas kann endlos ohne Qualitätsverlust recycelt werden.",fr:"Le verre peut être recyclé indéfiniment.",es:"El vidrio se puede reciclar indefinidamente.",tr:"Cam kalitesini kaybetmeden sonsuz kez geri dönüştürülebilir."}},
+  {emoji:"🍷", bin:"shisha", name:{en:"Wine bottle",uz:"Sharob shishasi",ru:"Винная бутылка",de:"Weinflasche",fr:"Bouteille de vin",es:"Botella de vino",tr:"Şarap şişesi"},
+   fact:{en:"Colored and clear glass are usually sorted separately.",uz:"Rangli va rangsiz shisha ko'pincha alohida saralanadi.",ru:"Цветное и прозрачное стекло обычно сортируют отдельно.",de:"Buntes und klares Glas werden meist getrennt sortiert.",fr:"Le verre coloré et incolore sont triés séparément.",es:"El vidrio de color y transparente se separan.",tr:"Renkli ve şeffaf cam genellikle ayrı ayrılır."}},
+  {emoji:"💨", bin:"shisha", name:{en:"Perfume bottle",uz:"Parfyum flakoni",ru:"Флакон духов",de:"Parfümflakon",fr:"Flacon de parfum",es:"Frasco de perfume",tr:"Parfüm şişesi"},
+   fact:{en:"Remove metal caps from glass bottles before recycling.",uz:"Shisha idishdan metall qopqoqni ajratib tashlash tavsiya etiladi.",ru:"Снимите металлическую крышку перед переработкой.",de:"Metallverschlüsse vor dem Recycling entfernen.",fr:"Retirez le bouchon métallique avant de recycler.",es:"Quite la tapa metálica antes de reciclar.",tr:"Geri dönüştürmeden önce metal kapağı çıkarın."}},
+  {emoji:"🍯", bin:"shisha", name:{en:"Jam jar",uz:"Konserva shisha idishi",ru:"Банка для варенья",de:"Marmeladenglas",fr:"Pot de confiture",es:"Frasco de mermelada",tr:"Reçel kavanozu"},
+   fact:{en:"Rinse jars well so no food residue remains.",uz:"Idishni chayib, ichida ovqat qoldig'i qolmasligiga ishonch hosil qiling.",ru:"Хорошо промойте банку от остатков еды.",de:"Glas gut ausspülen, keine Essensreste zurücklassen.",fr:"Rincez bien pour enlever les résidus alimentaires.",es:"Enjuague bien para quitar restos de comida.",tr:"İçinde yiyecek kalıntısı kalmayacak şekilde durulayın."}},
+
+  {emoji:"🥤", bin:"metall", name:{en:"Aluminum soda can",uz:"Alyuminiy bank (gazli ichimlik)",ru:"Алюминиевая банка",de:"Aluminiumdose",fr:"Canette en aluminium",es:"Lata de aluminio",tr:"Alüminyum kutu"},
+   fact:{en:"Recycling aluminum uses far less energy than making it from scratch.",uz:"Alyuminiyni qayta ishlash yangisini ishlab chiqarishdan ancha kam energiya talab qiladi.",ru:"Переработка алюминия требует намного меньше энергии.",de:"Aluminiumrecycling spart deutlich Energie.",fr:"Recycler l'aluminium consomme bien moins d'énergie.",es:"Reciclar aluminio usa mucha menos energía.",tr:"Alüminyum geri dönüşümü çok daha az enerji harcar."}},
+  {emoji:"🥫", bin:"metall", name:{en:"Tin can",uz:"Konserva bankasi",ru:"Консервная банка",de:"Konservendose",fr:"Boîte de conserve",es:"Lata de conserva",tr:"Konserve kutusu"},
+   fact:{en:"Metal cans can be recycled almost endlessly.",uz:"Metall bankalar deyarli cheksiz marta qayta ishlanishi mumkin.",ru:"Металлические банки можно перерабатывать почти бесконечно.",de:"Metalldosen können fast endlos recycelt werden.",fr:"Les boîtes métalliques se recyclent presque indéfiniment.",es:"Las latas metálicas se reciclan casi indefinidamente.",tr:"Metal kutular neredeyse sonsuz kez geri dönüştürülebilir."}},
+  {emoji:"🧻", bin:"metall", name:{en:"Aluminum foil",uz:"Alyuminiy foliy",ru:"Алюминиевая фольга",de:"Alufolie",fr:"Papier aluminium",es:"Papel de aluminio",tr:"Alüminyum folyo"},
+   fact:{en:"Clean, dry foil can go with metal recycling.",uz:"Toza va quruq foliyni metall bilan birga qayta ishlash mumkin.",ru:"Чистую фольгу можно сдавать вместе с металлом.",de:"Saubere, trockene Folie kann mit Metall recycelt werden.",fr:"Le papier propre et sec peut rejoindre le métal.",es:"El papel limpio y seco puede reciclarse con el metal.",tr:"Temiz ve kuru folyo metal ile geri dönüştürülebilir."}},
+  {emoji:"🔩", bin:"metall", name:{en:"Metal lid",uz:"Metall qopqoq",ru:"Металлическая крышка",de:"Metalldeckel",fr:"Couvercle métallique",es:"Tapa metálica",tr:"Metal kapak"},
+   fact:{en:"Collecting small metal pieces in a can keeps them from getting lost.",uz:"Kichik metall bo'laklarni bankaga yig'ib qo'yish ularni yo'qotmaslikka yordam beradi.",ru:"Мелкие металлические детали лучше собирать в банку.",de:"Kleine Metallteile am besten in einer Dose sammeln.",fr:"Rassembler les petites pièces métalliques évite qu'elles se perdent.",es:"Reunir piezas pequeñas en una lata evita que se pierdan.",tr:"Küçük metal parçaları bir kutuda toplamak kaybolmalarını önler."}},
+
+  {emoji:"🍌", bin:"organik", name:{en:"Banana peel",uz:"Banan po'sti",ru:"Банановая кожура",de:"Bananenschale",fr:"Peau de banane",es:"Cáscara de plátano",tr:"Muz kabuğu"},
+   fact:{en:"Composting organic waste turns it into nutrient-rich soil.",uz:"Organik chiqindilarni kompostlash tuproqni tabiiy ravishda boyitadi.",ru:"Компостирование превращает органику в питательную почву.",de:"Kompostierung macht aus Bioabfall nährstoffreiche Erde.",fr:"Le compostage transforme les déchets organiques en terre riche.",es:"El compostaje convierte los residuos orgánicos en tierra rica.",tr:"Kompostlama organik atığı besin açısından zengin toprağa dönüştürür."}},
+  {emoji:"🍵", bin:"organik", name:{en:"Used tea leaves",uz:"Choy qoldig'i",ru:"Использованная заварка",de:"Teereste",fr:"Feuilles de thé usagées",es:"Restos de té",tr:"Kullanılmış çay yaprağı"},
+   fact:{en:"Tea waste breaks down quickly and is great for compost.",uz:"Choy qoldig'i tez chiriydi va kompost uchun juda mos.",ru:"Заварка быстро разлагается и хороша для компоста.",de:"Teereste zersetzen sich schnell und eignen sich für Kompost.",fr:"Se décomposent vite et sont idéales pour le compost.",es:"Se descomponen rápido y son buenos para el compost.",tr:"Hızla ayrışır ve kompost için uygundur."}},
+  {emoji:"🥚", bin:"organik", name:{en:"Egg shell",uz:"Tuxum po'chog'i",ru:"Яичная скорлупа",de:"Eierschale",fr:"Coquille d'œuf",es:"Cáscara de huevo",tr:"Yumurta kabuğu"},
+   fact:{en:"Egg shells add calcium to compost, which benefits plants.",uz:"Tuxum po'chog'i kompostga kaltsiy qo'shadi, bu o'simliklarga foydali.",ru:"Скорлупа добавляет в компост кальций, полезный для растений.",de:"Eierschalen liefern dem Kompost Kalzium.",fr:"Apporte du calcium au compost, utile aux plantes.",es:"Aporta calcio al compost, beneficioso para las plantas.",tr:"Komposta kalsiyum katar, bitkilere faydalıdır."}},
+  {emoji:"🍂", bin:"organik", name:{en:"Dry leaves",uz:"Quruq barglar",ru:"Сухие листья",de:"Trockenes Laub",fr:"Feuilles sèches",es:"Hojas secas",tr:"Kuru yapraklar"},
+   fact:{en:"Mixing dry leaves with wet organic waste speeds up composting.",uz:"Quruq barglarni nam organik chiqindi bilan aralashtirish kompostlashni tezlashtiradi.",ru:"Смешивание сухих листьев с влажной органикой ускоряет компостирование.",de:"Trockenes Laub beschleunigt zusammen mit feuchtem Bioabfall die Kompostierung.",fr:"Mélangées aux déchets organiques humides, elles accélèrent le compostage.",es:"Mezcladas con residuos húmedos, aceleran el compostaje.",tr:"Islak organik atıkla karıştırıldığında kompostlamayı hızlandırır."}},
+
+  {emoji:"🔋", bin:"maxsus", name:{en:"Used battery",uz:"Ishlatilgan batareyka",ru:"Использованная батарейка",de:"Gebrauchte Batterie",fr:"Pile usagée",es:"Pila usada",tr:"Kullanılmış pil"},
+   fact:{en:"Batteries contain chemicals and must go to special collection points, not the regular bin.",uz:"Batareyka tarkibidagi kimyoviy moddalar sabab maxsus qabul punktiga topshiriladi.",ru:"Батарейки содержат химикаты и сдаются в спецпункты, а не в обычный бак.",de:"Batterien enthalten Chemikalien und gehören zur Sondermüll-Sammelstelle.",fr:"Contient des produits chimiques, à déposer en point de collecte spécial.",es:"Contiene químicos, debe ir a un punto de recogida especial.",tr:"İçerdiği kimyasallar nedeniyle özel toplama noktalarına bırakılmalı."}},
+  {emoji:"📱", bin:"maxsus", name:{en:"Old phone",uz:"Eski telefon",ru:"Старый телефон",de:"Altes Handy",fr:"Vieux téléphone",es:"Teléfono viejo",tr:"Eski telefon"},
+   fact:{en:"E-waste contains recyclable metals along with hazardous materials, so it's collected separately.",uz:"Elektron chiqindi tarkibida qayta ishlanadigan metallar bilan birga zararli moddalar ham bo'ladi.",ru:"Электронные отходы содержат ценные металлы и опасные вещества.",de:"Elektroschrott enthält wertvolle Metalle und Schadstoffe.",fr:"Les déchets électroniques contiennent métaux recyclables et substances dangereuses.",es:"Los residuos electrónicos contienen metales reciclables y sustancias peligrosas.",tr:"Elektronik atıklar geri dönüştürülebilir metaller ve zararlı maddeler içerir."}},
+  {emoji:"🌡️", bin:"maxsus", name:{en:"Mercury thermometer",uz:"Simob termometri",ru:"Ртутный термометр",de:"Quecksilberthermometer",fr:"Thermomètre au mercure",es:"Termómetro de mercurio",tr:"Cıvalı termometre"},
+   fact:{en:"Mercury is highly toxic and requires special disposal if broken.",uz:"Simob juda zaharli, sinsa maxsus utilizatsiya talab qilinadi.",ru:"Ртуть очень токсична и требует особой утилизации.",de:"Quecksilber ist hochgiftig und braucht spezielle Entsorgung.",fr:"Le mercure est très toxique et nécessite une élimination spéciale.",es:"El mercurio es muy tóxico y requiere eliminación especial.",tr:"Cıva son derece zehirlidir ve özel bertaraf gerektirir."}},
+  {emoji:"🎨", bin:"maxsus", name:{en:"Paint can (with leftover paint)",uz:"Bo'yoq bankasi (qolgan bo'yoq bilan)",ru:"Банка с остатками краски",de:"Farbdose (mit Restfarbe)",fr:"Pot de peinture (avec reste)",es:"Bote de pintura (con resto)",tr:"Boya kutusu (kalıntılı)"},
+   fact:{en:"Containers with chemical residue shouldn't be tossed with regular trash.",uz:"Kimyoviy qoldiqli idishlar oddiy chiqindi bilan tashlanmasligi kerak.",ru:"Тару с химическими остатками нельзя выбрасывать с обычным мусором.",de:"Behälter mit Chemikalienresten gehören nicht in den Hausmüll.",fr:"Les résidus chimiques ne doivent pas être jetés avec les ordures ménagères.",es:"Los envases con residuos químicos no deben tirarse con la basura normal.",tr:"Kimyasal kalıntı içeren kaplar normal çöple atılmamalı."}},
+];
+
+/* ---------- STATE ---------- */
+let state = {xp:0, level:1, streak:0, lang:null};
+let currentItem = null;
+let answered = false;
+let usedIdx = [];
+
+function t(){ return UI[state.lang] || UI.en; }
+
+/* ---------- STORAGE ---------- */
+async function loadState(){
+  try{
+    const r = await window.storage.get('saralabol-progress');
+    if(r && r.value){
+      const parsed = JSON.parse(r.value);
+      state = {...state, ...parsed};
+    }
+  }catch(e){ /* no saved progress yet */ }
+}
+async function saveState(){
+  try{ await window.storage.set('saralabol-progress', JSON.stringify(state)); }
+  catch(e){ console.warn('Save error', e); }
+}
+
+/* ---------- LANGUAGE SELECTION ---------- */
+function buildLangGrid(){
+  const grid = document.getElementById('langGrid');
+  grid.innerHTML = '';
+  LANGS.forEach(l=>{
+    const btn = document.createElement('button');
+    btn.className = 'lang-btn';
+    btn.innerHTML = `<span class="flag">${l.flag}</span>${l.native}`;
+    btn.addEventListener('click', ()=> selectLanguage(l.code));
+    grid.appendChild(btn);
+  });
+}
+async function selectLanguage(code){
+  state.lang = code;
+  await saveState();
+  document.getElementById('langOverlay').style.display = 'none';
+  document.getElementById('appRoot').style.display = 'block';
+  applyStaticText();
+  renderStats();
+  showItem();
+}
+document.getElementById('langSwitchBtn').addEventListener('click', ()=>{
+  document.getElementById('langOverlay').style.display = 'flex';
+});
+
+/* ---------- STATIC TEXT ---------- */
+function applyStaticText(){
+  const s = t();
+  document.getElementById('appTitleEl').textContent = s.appTitle;
+  document.getElementById('appTaglineEl').textContent = s.appTagline;
+  document.getElementById('modeGameBtn').textContent = s.modeGame;
+  document.getElementById('modeCamBtn').textContent = s.modeCam;
+  document.getElementById('hintBtn').textContent = s.hint;
+  document.getElementById('nextBtn').textContent = 'Next →';
+  document.getElementById('xpRowLabel').textContent = s.xpRow;
+  document.getElementById('camTitleEl').textContent = s.camTitle;
+  document.getElementById('camSubEl').textContent = s.camSub;
+  document.getElementById('camGuessEl').textContent = s.camGuess;
+  document.getElementById('footerEl').textContent = s.footer;
+  document.getElementById('langSwitchBtn').textContent = s.changeLang;
+}
+
+/* ---------- RENDER STATS ---------- */
+function renderStats(){
+  const s = t();
+  document.getElementById('streakN').textContent = state.streak;
+  document.getElementById('levelPill').innerHTML = `⭐ ${s.lvl} <span class="n" id="levelN">${state.level}</span>`;
+  const xpInLevel = state.xp % 100;
+  document.getElementById('xpLabel').textContent = xpInLevel + ' / 100';
+  document.getElementById('xpFill').style.width = xpInLevel + '%';
+}
+
+function addXP(amount){
+  state.xp += amount;
+  const newLevel = Math.floor(state.xp/100)+1;
+  const leveledUp = newLevel > state.level;
+  state.level = newLevel;
+  renderStats();
+  saveState();
+  return leveledUp;
+}
+
+/* ---------- BIN RENDER (shared) ---------- */
+function renderBins(container, onPick){
+  container.innerHTML='';
+  BIN_META.forEach(b=>{
+    const btn = document.createElement('button');
+    btn.className = 'bin-btn ' + b.cls;
+    btn.innerHTML = `<div class="lid"></div><span class="ic">${b.icon}</span>${b.label[state.lang] || b.label.en}`;
+    btn.addEventListener('click', ()=>onPick(b.id, btn));
+    container.appendChild(btn);
+  });
+}
+
+/* ---------- GAME MODE ---------- */
+function pickNextItem(){
+  if(usedIdx.length >= ITEMS.length) usedIdx = [];
+  let idx;
+  do{ idx = Math.floor(Math.random()*ITEMS.length); } while(usedIdx.includes(idx) && usedIdx.length < ITEMS.length);
+  usedIdx.push(idx);
+  return ITEMS[idx];
+}
+
+function showItem(){
+  answered = false;
+  currentItem = pickNextItem();
+  document.getElementById('itemEmoji').textContent = currentItem.emoji;
+  document.getElementById('itemName').textContent = currentItem.name[state.lang] || currentItem.name.en;
+  document.getElementById('hintText').textContent = '';
+  document.getElementById('stampEl').className = 'stamp';
+  document.getElementById('feedback').classList.remove('show');
+  const binsRow = document.getElementById('binsRow');
+  renderBins(binsRow, handleGuess);
+}
+
+function handleGuess(binId, btnEl){
+  if(answered) return;
+  answered = true;
+  const s = t();
+  const correct = binId === currentItem.bin;
+  const stamp = document.getElementById('stampEl');
+  const allBtns = document.querySelectorAll('#binsRow .bin-btn');
+  allBtns.forEach(b=>b.disabled = true);
+
+  if(correct){
+    state.streak += 1;
+    const leveledUp = addXP(10 + Math.min(state.streak,10));
+    stamp.textContent = "✓";
+    stamp.classList.add('correct','show');
+    document.getElementById('fbTitle').textContent = s.correct + (leveledUp ? s.levelUp : "");
+  } else {
+    state.streak = 0;
+    renderStats(); saveState();
+    stamp.textContent = "✕";
+    stamp.classList.add('wrong','show');
+    const correctBin = BIN_META.find(b=>b.id===currentItem.bin);
+    document.getElementById('fbTitle').textContent = `${s.wrongPrefix} ${correctBin.label[state.lang] || correctBin.label.en} ${correctBin.icon}`;
+  }
+  document.getElementById('fbText').textContent = currentItem.fact[state.lang] || currentItem.fact.en;
+  document.getElementById('feedback').classList.add('show');
+}
+
+document.getElementById('hintBtn').addEventListener('click', ()=>{
+  const binLabel = (BIN_META.find(b=>b.id===currentItem.bin).label[state.lang] || '').toLowerCase();
+  document.getElementById('hintText').textContent = t().hintTemplate(binLabel);
+});
+document.getElementById('nextBtn').addEventListener('click', showItem);
+
+/* ---------- MODE SWITCH ---------- */
+const gameBtn = document.getElementById('modeGameBtn');
+const camBtn = document.getElementById('modeCamBtn');
+gameBtn.addEventListener('click', ()=>{
+  gameBtn.classList.add('active'); camBtn.classList.remove('active');
+  document.getElementById('gameMode').style.display='block';
+  document.getElementById('camMode').style.display='none';
+});
+camBtn.addEventListener('click', ()=>{
+  camBtn.classList.add('active'); gameBtn.classList.remove('active');
+  document.getElementById('gameMode').style.display='none';
+  document.getElementById('camMode').style.display='block';
+});
+
+/* ---------- CAMERA MODE ---------- */
+const camZone = document.getElementById('camZone');
+const camInput = document.getElementById('camInput');
+const camPreview = document.getElementById('camPreview');
+const camPlaceholder = document.getElementById('camPlaceholder');
+const camGuessSection = document.getElementById('camGuessSection');
+const camResult = document.getElementById('camResult');
+let camBase64 = null;
+let camGuess = null;
+
+camZone.addEventListener('click', ()=> camInput.click());
+camInput.addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    camBase64 = reader.result.split(',')[1];
+    camPreview.src = reader.result;
+    camPreview.style.display='block';
+    camPlaceholder.style.display='none';
+    camGuessSection.style.display='block';
+    camResult.innerHTML='';
+    camGuess = null;
+    renderBins(document.getElementById('camBinsRow'), (binId, btnEl)=>{
+      camGuess = binId;
+      document.querySelectorAll('#camBinsRow .bin-btn').forEach(b=>b.style.outline='none');
+      btnEl.style.outline = '3px solid ' + getComputedStyle(document.documentElement).getPropertyValue('--ink');
+      verifyWithAI();
+    });
+  };
+  reader.readAsDataURL(file);
+});
+
+async function verifyWithAI(){
+  if(!camBase64 || !camGuess) return;
+  const s = t();
+  camResult.innerHTML = `<div class="loading"><span class="spin"></span>${s.camLoading}</div>`;
+  try{
+    const langName = LANG_NAME_EN[state.lang] || 'English';
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        model: "claude-sonnet-4-6",
+        max_tokens: 300,
+        messages: [{
+          role: "user",
+          content: [
+            {type:"image", source:{type:"base64", media_type:"image/jpeg", data: camBase64}},
+            {type:"text", text: `Identify the waste item in the image. Respond ONLY in this JSON format, nothing else (no markdown, no extra text):
+{"item":"item name in ${langName}","bin":"plastik|qogoz|shisha|metall|organik|maxsus","explanation":"1-2 sentence explanation in ${langName} about why it belongs in that bin"}
+Bin categories: plastik (plastic items), qogoz (paper/cardboard), shisha (glass containers), metall (metal items), organik (food scraps, plant waste), maxsus (batteries, electronics, chemical/toxic materials).`}
+          ]
+        }]
+      })
+    });
+    const data = await response.json();
+    const textBlock = data.content.find(c=>c.type==='text');
+    let parsed;
+    try{
+      const clean = textBlock.text.replace(/```json|```/g,'').trim();
+      parsed = JSON.parse(clean);
+    }catch(parseErr){
+      camResult.innerHTML = `<div class="verdict">${s.camJsonErr}</div>`;
+      return;
+    }
+    const correctBin = BIN_META.find(b=>b.id===parsed.bin) || BIN_META.find(b=>b.id==='maxsus');
+    const guessedRight = parsed.bin === camGuess;
+
+    if(guessedRight){
+      state.streak += 1;
+      addXP(15);
+    } else {
+      state.streak = 0;
+      renderStats(); saveState();
+    }
+
+    camResult.innerHTML = `
+      <div class="verdict">
+        <b>${guessedRight ? s.camCorrectYes : s.camCorrectNo}</b>
+        <div><b style="font-size:13px;">${s.camItem}</b> ${parsed.item}</div>
+        <div style="margin-top:6px;"><b style="font-size:13px;">${s.camBin}</b> ${correctBin.icon} ${correctBin.label[state.lang] || correctBin.label.en}</div>
+        <div style="margin-top:8px; opacity:0.85;">${parsed.explanation}</div>
+      </div>
+    `;
+  }catch(err){
+    camResult.innerHTML = `<div class="verdict">${s.camNetErr}</div>`;
+  }
+}
+
+/* ---------- INIT ---------- */
+(async ()=>{
+  buildLangGrid();
+  await loadState();
+  if(state.lang){
+    document.getElementById('langOverlay').style.display = 'none';
+    document.getElementById('appRoot').style.display = 'block';
+    applyStaticText();
+    renderStats();
+    showItem();
+  }
+})();
+</script>
+</body>
+</html>
